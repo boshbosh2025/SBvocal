@@ -16,25 +16,22 @@ const Api = {
   clearToken() { localStorage.removeItem(TOKEN_KEY); },
 
   async register(username, email, password) {
-    const res = await fetch(`${API_BASE}/auth/register`, {
+    const res = await this.request(`${API_BASE}/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, email, password }),
+      body: JSON.stringify({ username: username.trim(), email: email.trim().toLowerCase(), password }),
     });
-    if (!res.ok) throw new Error((await res.json()).detail || "Erreur d'inscription");
-    return res.json();
+    return res;
   },
 
   async login(email, password) {
-    const res = await fetch(`${API_BASE}/auth/login`, {
+    const res = await this.request(`${API_BASE}/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
     });
-    if (!res.ok) throw new Error((await res.json()).detail || "Identifiants invalides");
-    const data = await res.json();
-    this.setToken(data.access_token);
-    return data;
+    this.setToken(res.access_token);
+    return res;
   },
 
   async me() {
@@ -63,6 +60,29 @@ const Api = {
         throw new Error("Erreur envoi mail: " + response.status);
     }
     return await response.json();
+  },
+
+  async request(url, options) {
+    let res;
+    try {
+      res = await fetch(url, options);
+    } catch (_error) {
+      throw new Error(`Serveur inaccessible: ${API_BASE || "URL API non configurée"}. Démarrez le backend sur le port 8001.`);
+    }
+
+    let data = null;
+    try {
+      data = await res.json();
+    } catch (_error) {
+      if (!res.ok) throw new Error(`Erreur serveur (${res.status})`);
+    }
+
+    if (!res.ok) {
+      const detail = data?.detail;
+      throw new Error(typeof detail === "string" ? detail : `Erreur (${res.status})`);
+    }
+
+    return data;
   },
 
   logout() { this.clearToken(); },

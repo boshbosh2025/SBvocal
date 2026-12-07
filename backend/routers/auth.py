@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from backend.database import SessionLocal
 from backend.models.user import User
@@ -19,29 +20,37 @@ def get_db():
 
 @router.post("/register", response_model=UserOut)
 def register(user: UserCreate, db: Session = Depends(get_db)):
-    existing_email = db.query(User).filter(User.email == user.email).first()
-    if existing_email:
-        raise HTTPException(status_code=400, detail="Email already registered")
+    email = user.email.strip().lower()
+    username = user.username.strip()
 
-    existing_username = db.query(User).filter(User.username == user.username).first()
+    existing_email = db.query(User).filter(User.email.ilike(email)).first()
+    if existing_email:
+        raise HTTPException(status_code=400, detail="Cet email est déjà utilisé")
+
+    existing_username = db.query(User).filter(User.username.ilike(username)).first()
     if existing_username:
-        raise HTTPException(status_code=400, detail="Username already registered")
+        raise HTTPException(status_code=400, detail="Ce nom d'utilisateur est déjà utilisé")
 
     new_user = User(
-        username=user.username,
-        email=user.email,
-        password=hash_password(user.password),   # jamais le mot de passe brut
+        username=username,
+        email=email,
+        password=hash_password(user.password),
     )
     db.add(new_user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Ce compte existe déjà")
     db.refresh(new_user)
     return new_user
 
 @router.post("/login", response_model=Token)
 def login(data: UserLogin, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == data.email).first()
+    email = data.email.strip().lower()
+    user = db.query(User).filter(User.email.ilike(email)).first()
     if not user or not verify_password(data.password, user.password):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
+        raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect")
 
     token = create_access_token({"sub": str(user.id)})
     return Token(access_token=token)
@@ -52,11 +61,11 @@ def me(credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme), db: S
     try:
         payload = decode_access_token(token)
     except Exception:
-        raise HTTPException(status_code=401, detail="Invalid token")
+        raise HTTPException(status_code=401, detail="Token invalide")
 
     user = db.query(User).filter(User.id == int(payload["sub"])).first()
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
     return user
 
 @router.get("/users", response_model=list[UserOut])
