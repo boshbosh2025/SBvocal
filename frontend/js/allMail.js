@@ -1,8 +1,14 @@
+const API_BASE = window.__SBVOCAL_API_BASE__
+  || localStorage.getItem("speedybosh_api_base")
+  || (["localhost", "127.0.0.1", "::1"].includes(window.location.hostname)
+    ? "http://127.0.0.1:8001"
+    : "");
+
 document.addEventListener("DOMContentLoaded", async () => {
   const mailList = document.getElementById("mail-list");
 
   try {
-    const response = await fetch("http://127.0.0.1:8000/mail/all");
+    const response = await fetch(`${API_BASE}/mail/all`);
     const mails = await response.json();
     console.log("Mails reçus :", mails);
 

@@ -27,8 +27,11 @@ from backend.routers.auth import get_db, login as auth_login
 from backend.routers.mail import send_mail as mail_send_mail, send_attachment_mail as mail_send_attachment_mail
 from backend.schemas.user import UserLogin, Token
 from backend.security import get_current_user
+from backend.database import Base, engine
 
 app = FastAPI()
+
+Base.metadata.create_all(bind=engine)
 
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):

@@ -2,7 +2,11 @@
 // SpeedyBosh — client API vers le backend FastAPI (auth.py)
 // Adapte API_BASE si ton backend tourne ailleurs qu'en local.
 // ─────────────────────────────────────────────────────────────
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = window.__SBVOCAL_API_BASE__
+  || localStorage.getItem("speedybosh_api_base")
+  || (["localhost", "127.0.0.1", "::1"].includes(window.location.hostname)
+    ? "http://127.0.0.1:8001"
+    : "");
 
 const TOKEN_KEY = "speedybosh_token";
 
@@ -45,10 +49,8 @@ const Api = {
 
   async sendMail(payload) {
     const token = localStorage.getItem("speedybosh_token");
-    console.log("Envoi vers:", "http://127.0.0.1:8000/mail/send");
-    console.log("Payload:", payload);
-    console.log("Token:", token);
-    const response = await fetch("http://127.0.0.1:8000/mail/send", {
+    console.log("Envoi vers:", `${API_BASE}/mail/send`);
+    const response = await fetch(`${API_BASE}/mail/send`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",

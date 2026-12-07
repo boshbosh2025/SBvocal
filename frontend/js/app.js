@@ -474,7 +474,7 @@ function initDashboardListeners() {
       formData.append("file", file);
 
       try {
-        const response = await fetch("http://127.0.0.1:8000/mail/pdf/select-pages", {
+        const response = await fetch(`${API_BASE}/mail/pdf/select-pages`, {
           method: "POST",
           body: formData
         });
@@ -868,7 +868,7 @@ async function sendPdfMail() {
   formData.append("body", body);
 
   try {
-    const response = await fetch("http://127.0.0.1:8000/mail/send-pdf", {
+    const response = await fetch(`${API_BASE}/mail/send-pdf`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${Api.getToken()}`,
