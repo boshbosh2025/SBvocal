@@ -37,11 +37,9 @@ const Api = {
   async me() {
     const token = this.getToken();
     if (!token) throw new Error("Non connecté");
-    const res = await fetch(`${API_BASE}/auth/me`, {
+    return this.request(`${API_BASE}/auth/me`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!res.ok) throw new Error("Session expirée");
-    return res.json();
   },
 
   async sendMail(payload) {
