@@ -325,7 +325,7 @@
     </div>
   </div>
 
-  <script src="js/api.js?v=5"></script>
+  <script src="js/api.js?v=6"></script>
   <script src="js/voice.js?v=9"></script>
   <script>
     const tabLogin = document.getElementById("tab-login");
@@ -360,8 +360,7 @@
       submitBtn.textContent = "Connexion...";
       try {
         await Api.login(email, password);
-        await Api.me();
-        window.location.replace("dashboard.html");
+        window.location.href = "dashboard.html";
       } catch (err) {
         errEl.textContent = err.message;
       } finally {
@@ -383,8 +382,7 @@
       try {
         await Api.register(username, email, password);
         await Api.login(email, password);
-        await Api.me();
-        window.location.replace("dashboard.html");
+        window.location.href = "dashboard.html";
       } catch (err) {
         errEl.textContent = err.message;
       } finally {
